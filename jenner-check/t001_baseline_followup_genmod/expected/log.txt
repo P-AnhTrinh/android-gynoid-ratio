@@ -1,0 +1,1079 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          /* mock cohort data (deterministic) so the script has something to read */
+4          libname fn '.';
+NOTE: Library FN assigned path=..
+5          data fn.allv1;
+6           seed=12345;
+7           do i=1 to 60;
+8            nif=i; sexef=1+(i>30);
+9            seed=mod(seed*16807,2147483647); u1=seed/2147483647;
+10           seed=mod(seed*16807,2147483647); u2=seed/2147483647;
+11           seed=mod(seed*16807,2147483647); u3=seed/2147483647;
+12           seed=mod(seed*16807,2147483647); u4=seed/2147483647;
+13           seed=mod(seed*16807,2147483647); u5=seed/2147483647;
+14           seed=mod(seed*16807,2147483647); u6=seed/2147483647;
+15           AGEEFV1=round(8.5+1.5*u1,0.1);
+16           POIDSEFV1=round(26+14*u2,0.1);
+17           BMIEFV1WHOP=round(100*u3,1);
+18           BMIEFV1WHOZ=round((BMIEFV1WHOP-50)/30,0.01);
+19           v1fe27=1+(u4>0.6)+(u4>0.8)+(u4>0.95);
+20           V1FE11A=round(58+14*u2+3*u5,0.1); V1FE11B=round(V1FE11A+2*u6-1,0.1);
+21           if u5>0.7 then V1FE11C=round(V1FE11A+2*u3-1,0.1); else V1FE11C=.;
+22           CIRCTEFV1=round(54+16*u3+2*u1,0.1);
+23           WHREFV1=round(CIRCTEFV1/(125+10*u6),0.001);
+24           andfatv1=round(700+500*u3+150*u5,1); gynfatv1=round(1400+700*u4+200*u1,1);
+25           v1be1a=round(3.6+1.4*u1+0.3*u3,0.01);
+26           v1be1c=round(1.0+0.9*u5-0.2*u3,0.01);
+27           v1be1d1=round(1.8+1.2*u6+0.3*u3,0.01);
+28           v1be3a=round(30+60*u4+15*u3,0.1);
+29           v1be2a=round(4.3+0.8*u2+0.1*u3,0.01);
+30           output;
+31          end;
+32          drop i seed u1-u6;
+33         run;
+
+NOTE: The data set FN.ALLV1 has 60 observations and 19 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+34         data fn.allv2;
+35          seed=777;
+36          do i=1 to 60;
+37           nif=i; sexef=1+(i>30);
+38           seed=mod(seed*16807,2147483647); u1=seed/2147483647;
+39           seed=mod(seed*16807,2147483647); u2=seed/2147483647;
+40           seed=mod(seed*16807,2147483647); u3=seed/2147483647;
+41           seed=mod(seed*16807,2147483647); u4=seed/2147483647;
+42           seed=mod(seed*16807,2147483647); u5=seed/2147483647;
+43           POIDSEFV2=round(32+18*u2,0.1);
+44           v2fe27=1+(u4>0.4)+(u4>0.7)+(u4>0.9);
+45           v2be1a=round(3.7+1.4*u1+0.2*u3,0.01);
+46           v2be1c=round(1.0+0.8*u5,0.01);
+47           v2be1d1=round(1.9+1.2*u3+0.2*u2,0.01);
+48           v2be3a=round(35+55*u2+10*u4,0.1);
+49           v2be2a=round(4.4+0.8*u5+0.1*u1,0.01);
+50           output;
+51          end;
+52          drop i seed u1-u5;
+53         run;
+
+NOTE: The data set FN.ALLV2 has 60 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+54
+55         libname fn '.';
+NOTE: Library FN assigned path=..
+56         options nofmterr;
+57
+58         /* V1 DATA SET*/
+59         proc sort data= fn.allv1;
+60         by nif;
+61         run;
+NOTE: There were 60 observations read from the data set FN.ALLV1.
+NOTE: The data set FN.ALLV1 has 60 observations and 19 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.01 seconds
+      
+
+62
+63         /* V2 DATA SET */
+64         proc sort data = fn.allv2;
+65         by nif;
+66         run;
+NOTE: There were 60 observations read from the data set FN.ALLV2.
+NOTE: The data set FN.ALLV2 has 60 observations and 9 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+67         data newv2;
+68         set fn.allv2;
+69         drop sexef;
+70         run;
+
+NOTE: There were 60 observations read from the data set FN.ALLV2.
+NOTE: The data set WORK.NEWV2 has 60 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+71
+72         proc sort data= newv2;
+73         by nif; run;
+NOTE: There were 60 observations read from the data set WORK.NEWV2.
+NOTE: The data set WORK.NEWV2 has 60 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+74
+75
+76         /* MERGE V1 AND V2 */
+77         data all;
+78         merge fn.allv1 newv2;
+79         by nif;
+80         run;
+
+NOTE: There were 60 observations read from the data set FN.ALLV1.
+NOTE: There were 60 observations read from the data set WORK.NEWV2.
+NOTE: The data set WORK.ALL has 60 observations and 26 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+81
+82         /* data set to analyze --- baseline */
+83         data baseline;
+84         set all;
+85         andgyn= andfatv1/gynfatv1;
+86
+87         if BMIEFV1WHOP>= 85
+88         then ovob=1;
+89         if BMIEFV1WHOP<85 then ovob=0;
+90
+91         if v1fe27 = 1 then pubertyv1 = 0;
+92         if v1fe27 = 2 or v1fe27 = 3 or v1fe27 = 4 then pubertyv1 =1;
+93
+94
+95         if V1FE11C=. then CIRCHEFV1=MEAN(V1FE11A,V1FE11B);
+96         if V1FE11C^=. then do;
+97         	diff1=abs(V1FE11A-V1FE11B);
+98         	diff2=abs(V1FE11A-V1FE11c);
+99         	diff3=abs(V1FE11B-V1FE11c);
+100        if (diff1<= diff2) and (diff1<= diff3) then CIRCHEFV1=mean(V1FE11A,V1FE11B);
+101        if (diff2<= diff3) and (diff2<= diff1) then CIRCHEFV1=mean(V1FE11A,V1FE11c);
+102        if (diff3<= diff1) and (diff3<= diff2) then CIRCHEFV1=mean(V1FE11b,V1FE11c);
+103        end;
+104
+105        waist_hipv1=CIRCTEFV1/CIRCHEFV1;
+106
+107        if andgyn=. or WHREFV1=. or CIRCTEFV1=. or waist_hipv1=.
+108        or V1BE1A=. or V1BE1C=. or V1BE1D1=. or V1BE3A=. or V1BE2A=.
+109        then delete;
+110
+111        run;
+
+NOTE: There were 60 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.BASELINE has 60 observations and 34 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+112
+113        /* standardize new4 baseline */
+114        proc standard data=baseline out=standardized_new4 MEAN=0 STD=1;
+115        var andgyn WHREFV1 CIRCTEFV1 waist_hipv1;
+116        run;
+
+NOTE: There were 60 observations read from the data set WORK.BASELINE.
+NOTE: The data set WORK.STANDARDIZED_NEW4 has 60 observations and 34 variables.
+NOTE: PROCEDURE STANDARD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+117        proc sort data=standardized_new4;
+118        by sexef; run;
+NOTE: There were 60 observations read from the data set WORK.STANDARDIZED_NEW4.
+NOTE: The data set WORK.STANDARDIZED_NEW4 has 60 observations and 34 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+119
+120        /* check sample size => n= 619*/
+121        proc means data = baseline;
+122         var sexef ageefv1 AGEEFV1 POIDSEFV1  v1be1a v1be1c v1be1d1 v1be3a
+123        v1be2a pubertyv1 BMIEFV1WHOZ andgyn WHREFV1 CIRCTEFV1 waist_hipv1;
+124         run;
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+125
+126
+127         /* DATA FOLLOWUP BASED ON STANDARDIZED ANDGYN AT BASELINE */
+128        data followup;
+129        set all;
+130        andgyn= andfatv1/gynfatv1;
+131        if BMIEFV1WHOP>= 85
+132        then ovob=1;
+133        if BMIEFV1WHOP<85 then ovob=0;
+134        if v1fe27 = 1 then pubertyv1 = 0;
+135        if v1fe27 = 2 or v1fe27 = 3 or v1fe27 = 4 then pubertyv1 =1;
+136        if V1FE11C=. then CIRCHEFV1=MEAN(V1FE11A,V1FE11B);
+137        if V1FE11C^=. then do;
+138        	diff1=abs(V1FE11A-V1FE11B);
+139        	diff2=abs(V1FE11A-V1FE11c);
+140        	diff3=abs(V1FE11B-V1FE11c);
+141        if (diff1<= diff2) and (diff1<= diff3) then CIRCHEFV1=mean(V1FE11A,V1FE11B);
+142        if (diff2<= diff3) and (diff2<= diff1) then CIRCHEFV1=mean(V1FE11A,V1FE11c);
+143        if (diff3<= diff1) and (diff3<= diff2) then CIRCHEFV1=mean(V1FE11b,V1FE11c);
+144        end;
+145        waist_hipv1=CIRCTEFV1/CIRCHEFV1;
+146
+147        /* add */
+148
+149        /* if BMIEFV2WHOP>= 85 */
+150        /* then ovob=1; */
+151        /* if BMIEFV2WHOP<85 then ovob=0; */
+152        if v2fe27 = 1 then pubertyv2 = 0;
+153        if v2fe27 = 2 or v2fe27 = 3 or v2fe27 = 4 then pubertyv2 =1;
+154
+155        if andgyn=. or WHREFV1=. or CIRCTEFV1=. or waist_hipv1=.
+156        or V2BE1A=. or V2BE1C=. or V2BE1D1=. or V2BE3A=. or V2BE2A=. or pubertyv2=.
+157        then delete;
+158
+159        run;
+
+NOTE: There were 60 observations read from the data set WORK.ALL.
+NOTE: The data set WORK.FOLLOWUP has 60 observations and 35 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+160
+161        proc means data = followup;
+162         var sexef AGEEFV1 POIDSEFV2  v2be1a v2be1c v2be1d1 v2be3a
+163        v2be2a pubertyv2  andgyn WHREFV1 CIRCTEFV1 waist_hipv1;
+164        RUN;
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+165
+166
+167
+168         proc standard data=FOLLOWUP out=standardized_followup MEAN=0 STD=1;
+169        var andgyn WHREFV1 CIRCTEFV1 waist_hipv1;
+170        run;
+
+NOTE: There were 60 observations read from the data set WORK.FOLLOWUP.
+NOTE: The data set WORK.STANDARDIZED_FOLLOWUP has 60 observations and 35 variables.
+NOTE: PROCEDURE STANDARD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+171
+172
+173
+174        /* check table 1 */
+175        proc ttest data=baseline;
+176        class sexef;
+177        var AGEEFV1 POIDSEFV1  v1be1a v1be1c v1be1d1 v1be3a
+178        v1be2a pubertyv1 BMIEFV1WHOZ andgyn;
+179        run;
+NOTE: PROCEDURE TTEST used (Total process time):
+      real time           2.69 seconds
+      cpu time            2.67 seconds
+      
+
+180
+181        /* check table 2 */
+182        proc genmod data = standardized_new4;
+183        model v1be1a = pubertyv1 ageefv1 CIRCTEFV1 ; where sexef=1;
+184        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+185        proc genmod data = standardized_new4;
+186        model v1be1a = pubertyv1 ageefv1 andgyn ; where sexef=1;
+187        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+188
+189
+190        /* BASELINE */
+191        /* BOY */
+192        proc genmod data = standardized_new4;
+193        model v1be1a = pubertyv1 ageefv1 andgyn; where sexef = 1;
+194        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+195        proc genmod data = standardized_new4;
+196        model v1be1c = pubertyv1 ageefv1 andgyn; where sexef = 1;
+197        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+198        proc genmod data = standardized_new4;
+199        model v1be1d1 = pubertyv1 ageefv1 andgyn; where sexef = 1;
+200        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+201        proc genmod data = standardized_new4;
+202        model v1be3a = pubertyv1 ageefv1 andgyn; where sexef = 1;
+203        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+204        proc genmod data = standardized_new4;
+205        model v1be2a = pubertyv1 ageefv1 andgyn; where sexef = 1;
+206        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+207        /* GIRL */
+208        proc genmod data = standardized_new4;
+209        model v1be1a = pubertyv1 ageefv1 andgyn; where sexef = 2;
+210        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+211        proc genmod data = standardized_new4;
+212        model v1be1c = pubertyv1 ageefv1 andgyn; where sexef = 2;
+213        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+214        proc genmod data = standardized_new4;
+215        model v1be1d1 = pubertyv1 ageefv1 andgyn; where sexef = 2;
+216        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+217        proc genmod data = standardized_new4;
+218        model v1be3a = pubertyv1 ageefv1 andgyn; where sexef = 2;
+219        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+220        proc genmod data = standardized_new4;
+221        model v1be2a = pubertyv1 ageefv1 andgyn; where sexef = 2;
+222        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+223
+224
+225
+226        /* FOLLOW UP */
+227        /* BOY */
+228        proc genmod data = standardized_FOLLOWUP;
+229        model v2be1a = pubertyv2 ageefv1 andgyn; where sexef = 1;
+230        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+231        proc genmod data = standardized_FOLLOWUP;
+232        model v2be1c = pubertyv2 ageefv1 andgyn; where sexef = 1;
+233        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+234        proc genmod data = standardized_FOLLOWUP;
+235        model v2be1d1 = pubertyv2 ageefv1 andgyn; where sexef = 1;
+236        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+237        proc genmod data = standardized_FOLLOWUP;
+238        model v2be3a = pubertyv2 ageefv1 andgyn; where sexef = 1;
+239        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+240        proc genmod data = standardized_FOLLOWUP;
+241        model v2be2a = pubertyv2 ageefv1 andgyn; where sexef = 1;
+242        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+243        /* GIRL */
+244        proc genmod data = standardized_FOLLOWUP;
+245        model v2be1a = pubertyv2 ageefv1 andgyn; where sexef = 2;
+246        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+247        proc genmod data = standardized_FOLLOWUP;
+248        model v2be1c = pubertyv2 ageefv1 andgyn; where sexef = 2;
+249        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+250        proc genmod data = standardized_FOLLOWUP;
+251        model v2be1d1 = pubertyv2 ageefv1 andgyn; where sexef = 2;
+252        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+253        proc genmod data = standardized_FOLLOWUP;
+254        model v2be3a = pubertyv2 ageefv1 andgyn; where sexef = 2;
+255        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+256        proc genmod data = standardized_FOLLOWUP;
+257        model v2be2a = pubertyv2 ageefv1 andgyn; where sexef = 2;
+258        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+259
+260
+261        /* TABLE 3 */
+262        proc genmod data = baseline;
+263        model v1be1a = pubertyv1 ageefv1 CIRCTEFV1 ; where sexef=1;
+264        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+265
+266
+267
+268        /* BASELINE */
+269
+270        /* WAIST CIRCUM */
+271        /* boy */
+272        proc genmod data = standardized_new4;
+273        model v1be1a = pubertyv1 ageefv1 CIRCTEFV1 ; where sexef=1;
+274        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+275        proc genmod data = standardized_new4;
+276        model v1be1c = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 1;
+277        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+278        proc genmod data = standardized_new4;
+279        model v1be1d1 = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 1;
+280        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+281        proc genmod data = standardized_new4;
+282        model v1be3a = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 1;
+283        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+284        proc genmod data = standardized_new4;
+285        model v1be2a = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 1;
+286        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+287        /* girl */
+288        proc genmod data = standardized_new4;
+289        model v1be1a = pubertyv1 ageefv1 CIRCTEFV1 ; where sexef=2;
+290        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+291        proc genmod data = standardized_new4;
+292        model v1be1c = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 2;
+293        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+294        proc genmod data = standardized_new4;
+295        model v1be1d1 = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 2;
+296        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+297        proc genmod data = standardized_new4;
+298        model v1be3a = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 2;
+299        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+300        proc genmod data = standardized_new4;
+301        model v1be2a = pubertyv1 ageefv1 CIRCTEFV1; where sexef = 2;
+302        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+303
+304        /* WAISTHIP */
+305        proc genmod data = standardized_new4;
+306        model v1be1a = pubertyv1 ageefv1 WAIST_HIPV1 ; where sexef=1;
+307        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+308        proc genmod data = standardized_new4;
+309        model v1be1c = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 1;
+310        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+311        proc genmod data = standardized_new4;
+312        model v1be1d1 = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 1;
+313        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+314        proc genmod data = standardized_new4;
+315        model v1be3a = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 1;
+316        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+317        proc genmod data = standardized_new4;
+318        model v1be2a = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 1;
+319        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+320
+321        proc genmod data = standardized_new4;
+322        model v1be1a = pubertyv1 ageefv1 WAIST_HIPV1 ; where sexef=2;
+323        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+324        proc genmod data = standardized_new4;
+325        model v1be1c = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+326        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+327        proc genmod data = standardized_new4;
+328        model v1be1d1 = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+329        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+330        proc genmod data = standardized_new4;
+331        model v1be3a = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+332        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+333        proc genmod data = standardized_new4;
+334        model v1be2a = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+335        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+336
+337        /* 	WEIGHTHEIGHT */
+338        proc genmod data = standardized_new4;
+339        model v1be1a = pubertyv1 ageefv1 WHREFV1 ; where sexef=1;
+340        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+341        proc genmod data = standardized_new4;
+342        model v1be1c = pubertyv1 ageefv1 WHREFV1; where sexef = 1;
+343        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+344        proc genmod data = standardized_new4;
+345        model v1be1d1 = pubertyv1 ageefv1 WHREFV1; where sexef = 1;
+346        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+347        proc genmod data = standardized_new4;
+348        model v1be3a = pubertyv1 ageefv1 WHREFV1; where sexef = 1;
+349        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+350        proc genmod data = standardized_new4;
+351        model v1be2a = pubertyv1 ageefv1 WHREFV1; where sexef = 1;
+352        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+353
+354        proc genmod data = standardized_new4;
+355        model v1be1a = pubertyv1 ageefv1 WHREFV1 ; where sexef=2;
+356        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+357        proc genmod data = standardized_new4;
+358        model v1be1c = pubertyv1 ageefv1 WHREFV1; where sexef = 2;
+359        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+360        proc genmod data = standardized_new4;
+361        model v1be1d1 = pubertyv1 ageefv1 WHREFV1; where sexef = 2;
+362        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+363        proc genmod data = standardized_new4;
+364        model v1be3a = pubertyv1 ageefv1 WHREFV1; where sexef = 2;
+365        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+366        proc genmod data = standardized_new4;
+367        model v1be2a = pubertyv1 ageefv1 WHREFV1; where sexef = 2;
+368        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+369
+370
+371
+372
+373        /* FOLLOW UP */
+374        /* WAIST CIRCUM */
+375        /* boy */
+376        proc genmod data = standardized_followup;
+377        model v2be1a = pubertyv2 ageefv1 CIRCTEFV1 ; where sexef=1;
+378        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+379        proc genmod data = standardized_followup;
+380        model v2be1c = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 1;
+381        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+382        proc genmod data = standardized_followup;
+383        model v2be1d1 = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 1;
+384        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+385        proc genmod data = standardized_followup;
+386        model v2be3a = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 1;
+387        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+388        proc genmod data = standardized_followup;
+389        model v2be2a = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 1;
+390        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+391        /* girl */
+392        proc genmod data = standardized_followup;
+393        model v2be1a = pubertyv2 ageefv1 CIRCTEFV1 ; where sexef=2;
+394        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+395        proc genmod data = standardized_followup;
+396        model v2be1c = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 2;
+397        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+398        proc genmod data = standardized_followup;
+399        model v2be1d1 = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 2;
+400        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+401        proc genmod data = standardized_followup;
+402        model v2be3a = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 2;
+403        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+404        proc genmod data = standardized_followup;
+405        model v2be2a = pubertyv2 ageefv1 CIRCTEFV1; where sexef = 2;
+406        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+407
+408        /* WAISTHIP */
+409        proc genmod data = standardized_followup;
+410        model v2be1a = pubertyv2 ageefv1 WAIST_HIPV1 ; where sexef=1;
+411        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+412        proc genmod data = standardized_followup;
+413        model v2be1c = pubertyv2 ageefv1 WAIST_HIPV1; where sexef = 1;
+414        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+415        proc genmod data = standardized_followup;
+416        model v2be1d1 = pubertyv2 ageefv1 WAIST_HIPV1; where sexef = 1;
+417        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+418        proc genmod data = standardized_followup;
+419        model v2be3a = pubertyv2 ageefv1 WAIST_HIPV1; where sexef = 1;
+420        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+421        proc genmod data = standardized_followup;
+422        model v2be2a = pubertyv2 ageefv1 WAIST_HIPV1; where sexef = 1;
+423        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+424
+425        proc genmod data = standardized_followup;
+426        model v2be1a = pubertyv1 ageefv1 WAIST_HIPV1 ; where sexef=2;
+427        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+428        proc genmod data = standardized_followup;
+429        model v2be1c = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+430        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+431        proc genmod data = standardized_followup;
+432        model v2be1d1 = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+433        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+434        proc genmod data = standardized_followup;
+435        model v2be3a = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+436        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+437        proc genmod data = standardized_followup;
+438        model v2be2a = pubertyv1 ageefv1 WAIST_HIPV1; where sexef = 2;
+439        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+440
+441        /* 	WEIGHTHEIGHT */
+442        proc genmod data = standardized_followup;
+443        model v2be1a = pubertyv2 ageefv1 WHREFV1 ; where sexef=1;
+444        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+445        proc genmod data = standardized_followup;
+446        model v2be1c = pubertyv2 ageefv1 WHREFV1; where sexef = 1;
+447        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+448        proc genmod data = standardized_followup;
+449        model v2be1d1 = pubertyv2 ageefv1 WHREFV1; where sexef = 1;
+450        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+451        proc genmod data = standardized_followup;
+452        model v2be3a = pubertyv2 ageefv1 WHREFV1; where sexef = 1;
+453        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+454        proc genmod data = standardized_followup;
+455        model v2be2a = pubertyv2 ageefv1 WHREFV1; where sexef = 1;
+456        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+457
+458        proc genmod data = standardized_followup;
+459        model v2be1a = pubertyv2 ageefv1 WHREFV1 ; where sexef=2;
+460        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+461        proc genmod data = standardized_followup;
+462        model v2be1c = pubertyv2 ageefv1 WHREFV1; where sexef = 2;
+463        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+464        proc genmod data = standardized_followup;
+465        model v2be1d1 = pubertyv2 ageefv1 WHREFV1; where sexef = 2;
+466        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+467        proc genmod data = standardized_followup;
+468        model v2be3a = pubertyv2 ageefv1 WHREFV1; where sexef = 2;
+469        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+470        proc genmod data = standardized_followup;
+471        model v2be2a = pubertyv2 ageefv1 WHREFV1; where sexef = 2;
+472        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

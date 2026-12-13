@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_v1_reg_lreg_macro",
+  "source_file": "analysis full code.sas",
+  "source_blob_sha": "f56300de3dcfb9ca51a04dfe08d7844afdf7be42",
+  "source_commit": "9ba5687a4175b99e4ec8f3d592349b4df06fb7fe",
+  "notes": "analysis full code.sas lines 1-123 (v1 recodes, PROC TTEST/FREQ/STANDARD/REG and the %lreg macro); fn libname pointed at WORK, mock source tables built in autoexec.sas; the v2 section (needs fnv2 data) is not included"
+}
