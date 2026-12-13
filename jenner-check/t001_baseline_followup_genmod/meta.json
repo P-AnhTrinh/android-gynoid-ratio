@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_baseline_followup_genmod",
+  "source_file": "coding.sas",
+  "source_blob_sha": "5464413445821eaee804e89d59db0ec304f43bf8",
+  "source_commit": "9ba5687a4175b99e4ec8f3d592349b4df06fb7fe",
+  "notes": "coding.sas: baseline and follow-up GENMOD models by sex; fn libname pointed at '.', 40-row mock allv1/allv2 built in autoexec.sas; script otherwise unchanged"
+}

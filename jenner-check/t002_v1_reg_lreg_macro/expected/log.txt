@@ -1,0 +1,334 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          /* skip PROC REG's default diagnostic plots; the listing tables are what is pinned */
+4          ods graphics off;
+NOTE: ODS Graphics is OFF.
+5          /* mock cohort data (deterministic) so the script has something to read */
+6          libname fn (work);
+NOTE: Library FN uses 1 concatenated paths.
+7          data v1mock;
+8           seed=12345;
+9           do i=1 to 40;
+10           nif=i; sexef=1+(i>20);
+11           seed=mod(seed*16807,2147483647); u1=seed/2147483647;
+12           seed=mod(seed*16807,2147483647); u2=seed/2147483647;
+13           seed=mod(seed*16807,2147483647); u3=seed/2147483647;
+14           seed=mod(seed*16807,2147483647); u4=seed/2147483647;
+15           seed=mod(seed*16807,2147483647); u5=seed/2147483647;
+16           seed=mod(seed*16807,2147483647); u6=seed/2147483647;
+17           AGEEFV1=round(8.5+1.5*u1,0.1);
+18           POIDSEFV1=round(26+14*u2,0.1);
+19           BMIEFV1WHOP=round(100*u3,1);
+20           BMIEFV1WHOZ=round((BMIEFV1WHOP-50)/30,0.01);
+21           v1fe27=1+(u4>0.6)+(u4>0.8)+(u4>0.95);
+22           V1FE11A=round(58+14*u2+3*u5,0.1); V1FE11B=round(V1FE11A+2*u6-1,0.1);
+23           if u5>0.7 then V1FE11C=round(V1FE11A+2*u3-1,0.1); else V1FE11C=.;
+24           CIRCTEFV1=round(54+16*u3+2*u1,0.1);
+25           WHREFV1=round(CIRCTEFV1/(125+10*u6),0.001);
+26           andfatv1=round(700+500*u3+150*u5,1); gynfatv1=round(1400+700*u4+200*u1,1);
+27           v1be1a=round(3.6+1.4*u1+0.3*u3,0.01);
+28           v1be1c=round(1.0+0.9*u5-0.2*u3,0.01);
+29           v1be1d1=round(1.8+1.2*u6+0.3*u3,0.01);
+30           v1be3a=round(30+60*u4+15*u3,0.1);
+31           v1be2a=round(4.3+0.8*u2+0.1*u3,0.01);
+32           output;
+33          end;
+34          drop i seed u1-u6;
+35         run;
+
+NOTE: The data set WORK.V1MOCK has 40 observations and 19 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+36
+37         data fn.all; set v1mock; keep nif sexef AGEEFV1 POIDSEFV1 BMIEFV1WHOP BMIEFV1WHOZ; run;
+
+NOTE: There were 40 observations read from the data set WORK.V1MOCK.
+NOTE: The data set FN.ALL has 40 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+38         data fn.dxa; set v1mock; keep nif andfatv1 gynfatv1; run;
+
+NOTE: There were 40 observations read from the data set WORK.V1MOCK.
+NOTE: The data set FN.DXA has 40 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+39         data fn.v1be; set v1mock; keep nif v1be1a v1be1c v1be1d1 v1be3a v1be2a; run;
+
+NOTE: There were 40 observations read from the data set WORK.V1MOCK.
+NOTE: The data set FN.V1BE has 40 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+40         data fn.v1fe; set v1mock; keep nif V1FE11A V1FE11B V1FE11C v1fe27; run;
+
+NOTE: There were 40 observations read from the data set WORK.V1MOCK.
+NOTE: The data set FN.V1FE has 40 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+41         data fn.variables; set v1mock; keep nif CIRCTEFV1 WHREFV1; run;
+
+NOTE: There were 40 observations read from the data set WORK.V1MOCK.
+NOTE: The data set FN.VARIABLES has 40 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+42
+43         libname fn (work);
+NOTE: Library FN uses 1 concatenated paths.
+44
+45         proc sort data=fn.all;
+46         by nif;
+47         proc sort data=fn.dxa;
+NOTE: There were 40 observations read from the data set FN.ALL.
+NOTE: The data set FN.ALL has 40 observations and 6 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+48         by nif;
+49         proc sort data=fn.v1be;
+NOTE: There were 40 observations read from the data set FN.DXA.
+NOTE: The data set FN.DXA has 40 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+50         by nif;
+51         proc sort data=fn.v1fe;
+NOTE: There were 40 observations read from the data set FN.V1BE.
+NOTE: The data set FN.V1BE has 40 observations and 6 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+52         by nif;
+53         proc sort data=fn.variables;
+NOTE: There were 40 observations read from the data set FN.V1FE.
+NOTE: The data set FN.V1FE has 40 observations and 5 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+54         by nif;
+55         run;
+NOTE: There were 40 observations read from the data set FN.VARIABLES.
+NOTE: The data set FN.VARIABLES has 40 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+56
+57         data allv1;
+58         merge fn.all fn.dxa fn.v1be fn.v1fe fn.variables;
+59         by nif;
+60         run;
+
+NOTE: There were 40 observations read from the data set FN.ALL.
+NOTE: There were 40 observations read from the data set FN.DXA.
+NOTE: There were 40 observations read from the data set FN.V1BE.
+NOTE: There were 40 observations read from the data set FN.V1FE.
+NOTE: There were 40 observations read from the data set FN.VARIABLES.
+NOTE: The data set WORK.ALLV1 has 40 observations and 19 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+61
+62         data fn.allv1;
+63         set allv1;
+64         run;
+
+NOTE: There were 40 observations read from the data set WORK.ALLV1.
+NOTE: The data set FN.ALLV1 has 40 observations and 19 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+65
+66         ************************************************
+67         ************************************************
+68         ************************************************
+69         ******** v1 recodes and analysis ********
+70         ************************************************
+71         ************************************************
+72         ************************************************;
+73
+74         data allrc;
+75         set fn.allv1;
+76         andgyn= andfatv1/gynfatv1;
+77
+78         if BMIEFV1WHOP>= 85
+79         then ovob=1;
+80         if BMIEFV1WHOP<85 then ovob=0;
+81
+82         /*
+83         protein_kcal=protein_g*4;
+84         fat_kcal=fat_g*9;
+85         sat_fat_kcal=saturated_fat_g*9;
+86
+87         sum=sum (of v1de5a, v1de5b, v1de5c);
+88         perfat=(v1de5a/sum)*100;
+89         perlean=(v1de5b/sum)*100;
+90         perbone=(v1de5c/sum)*100;
+91         andper=andfatv1/perfat;
+92         gynper=gynfatv1/perfat;
+93         perandgyn=andper/gynper;
+94
+95
+96         BP = mean(v1fe19c, v1fe19d, v1fe19e);
+97         BPdia = mean(v1fe21c, v1fe21d, v1fe21e);
+98         BPsys = mean(v1fe20c, v1fe20d, v1fe20e);
+99         */
+100
+101        if v1fe27 = 1 then pubertyv1 = 0;
+102        if v1fe27 = 2 or v1fe27 = 3 or v1fe27 = 4 then pubertyv1 =1;
+103
+104
+105        if V1FE11C=. then CIRCHEFV1=MEAN(V1FE11A,V1FE11B);
+106        if V1FE11C^=. then do;
+107        	diff1=abs(V1FE11A-V1FE11B);
+108        	diff2=abs(V1FE11A-V1FE11c);
+109        	diff3=abs(V1FE11B-V1FE11c);
+110        if (diff1<= diff2) and (diff1<= diff3) then CIRCHEFV1=mean(V1FE11A,V1FE11B);
+111        if (diff2<= diff3) and (diff2<= diff1) then CIRCHEFV1=mean(V1FE11A,V1FE11c);
+112        if (diff3<= diff1) and (diff3<= diff2) then CIRCHEFV1=mean(V1FE11b,V1FE11c);
+113        end;
+114
+115        waist_hipv1=CIRCTEFV1/CIRCHEFV1;
+116
+117        if andgyn=. then delete;
+118
+119
+120        run;
+
+NOTE: There were 40 observations read from the data set FN.ALLV1.
+NOTE: The data set WORK.ALLRC has 40 observations and 27 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+121
+122
+123        proc ttest data=allrc;
+124        class sexef;
+125        var AGEEFV1 POIDSEFV1  v1be1a v1be1c v1be1d1 v1be3a v1be2a BMIEFV1WHOZ andgyn;
+126        run;
+NOTE: PROCEDURE TTEST used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+127
+128        proc freq data=allrc;
+129        tables andgyn*pubertyv1 /chisq; run;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+130
+131        proc standard data=allrc out=standardizedv1 MEAN=0 STD=1;
+132        var   andgyn WHREFV1 CIRCTEFV1 waist_hipv1;
+133        run;
+
+NOTE: There were 40 observations read from the data set WORK.ALLRC.
+NOTE: The data set WORK.STANDARDIZEDV1 has 40 observations and 27 variables.
+NOTE: PROCEDURE STANDARD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+134
+135
+136        proc sort data=standardizedv1;
+137        by sexef; run;
+NOTE: There were 40 observations read from the data set WORK.STANDARDIZEDV1.
+NOTE: The data set WORK.STANDARDIZEDV1 has 40 observations and 27 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+138
+139
+140        %macro lreg (out, name);
+141        proc reg data= standardizedv1;
+142        title "&name";
+143        by sexef;
+144        where sexef^= .;
+145         model &out = AGEEFV1  pubertyv1 andgyn;
+146        run;
+147        title;
+148        %mend;
+149
+150        proc reg data=standardizedv1;
+151        by sexef;
+152        where sexef^= .;
+153        model v1be1a= AGEEFV1  pubertyv1 CIRCTEFV1;
+154        run;
+155
+156        %lreg(v1be1a, cholesterol);
+157        %lreg(v1be1c, HDL);
+158        %lreg(v1be1d1, LDL);
+159        %lreg(v1be3a, insulin);
+160        %lreg(v1be2a, glucose);
+161
+162        ******** v1 variables ********
+163        * waist_hipv1 waist to hip
+164        * WHREFV1 waist to height ratio;
+165        * CIRCTEFV1 waist circumference;
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE REG used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
